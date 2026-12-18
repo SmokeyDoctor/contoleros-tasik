@@ -1,6 +1,6 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Contoleros MC Tasikmalaya</title>
-<meta name="claude:search" content="Dasbor infografis klub motor Contoleros MC Chapter Tasikmalaya dengan login. Mengelola data anggota (Life Member, Member, Nonaktif), daftar hadir kopdar, acara dan sunmori, serta daftar dokumen per kategori dari Google Drive. Tampilan gelap berwarna emas, merah dan hijau dari logo klub. Datanya dibaca dari Google Sheets.">
+<meta name="claude:search" content="Dasbor infografis klub motor Contoleros MC Chapter Tasikmalaya dengan login. Mengelola data anggota (Life Member, Camber, Nonaktif), daftar hadir kopdar, acara dan sunmori, serta daftar dokumen per kategori dari Google Drive. Tampilan gelap berwarna emas, merah dan hijau dari logo klub. Datanya dibaca dari Google Sheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -87,8 +87,9 @@ label.f{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}
 .row .x{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.04em;border:1px solid currentColor;white-space:nowrap}
 .pill.LifeMember,.pill.Kopdar{color:var(--gold)}
-.pill.Member,.pill.Sunmori{color:var(--green)}
-.pill.Nonaktif,.pill.PeranAnggota{color:var(--muted)}
+.pill.Camber,.pill.Sunmori{color:var(--green)}
+.pill.Nonaktif,.pill.PeranAnggota,.pill.PeranTamu{color:var(--muted)}
+.login .guest{margin-top:12px;text-align:center}.login .guest .btn{width:100%}
 .pill.Acara,.pill.PeranAdmin{color:var(--red)}
 
 .split{display:grid;gap:14px;grid-template-columns:minmax(0,340px) minmax(0,1fr)}
@@ -141,8 +142,8 @@ var $=function(s,r){return (r||document).querySelector(s)};
 var h=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var JENIS=['Kopdar','Acara','Sunmori'];
 var JCOL={Kopdar:'var(--gold)',Acara:'var(--red)',Sunmori:'var(--green)'};
-var STATUS=['Life Member','Member','Nonaktif'];
-var SCOL={'Life Member':'var(--gold)','Member':'var(--green)','Nonaktif':'var(--muted)'};
+var STATUS=['Life Member','Camber','Nonaktif'];
+var SCOL={'Life Member':'var(--gold)','Camber':'var(--green)','Nonaktif':'var(--muted)'};
 var JABATAN=['President Chapter','Vice President','General Secretary','Vigilante','Humas','Bendahara','Legal Affairs','Media','Anggota'];
 var pc=function(s){return String(s).replace(/\s+/g,'')};
 var fmt=function(d){if(!d)return '-';var x=new Date(d+'T00:00:00');return isNaN(x)?d:x.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})};
@@ -151,7 +152,7 @@ var aktif=function(a){return a.status!=='Nonaktif'};
 
 /* ---------- Lapisan data: Apps Script (API) bila URL diisi, data contoh bila tidak ---------- */
 // URL web app Apps Script (berakhiran /exec). Kosongkan untuk kembali ke mode contoh.
-var API_URL='https://script.google.com/macros/s/AKfycbyM5NzoAyJvXDG8JWxTMMdTjCqLK-BNk01qHsWqqgFOhCdUXI4Gl1KDuaVgAO8la6Ww/exec';
+var API_URL='https://script.google.com/macros/s/AKfycbxaF7Sd2GXWtTHUGOW4q8qc6lYPT3e8gLxJKRhqyBphPP80s2h6FYSNQ7uDxvYxPGGQ/exec';
 var USE_API=/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec$/.test(API_URL);
 var demo=USE_API?null:makeDemo();
 function call(fn){
@@ -172,6 +173,7 @@ function call(fn){
 }
 
 var S={user:null,token:'',anggota:[],kegiatan:[],kehadiran:[],akun:[],dokumen:null,kategori:[],tab:'beranda',selKg:null,fAng:'Semua',qAng:'',fJenis:'Semua',fKat:'Semua',qDok:'',docErr:''};
+var isGuest=function(){return !!S.user&&S.user.peran==='Tamu'};
 var isAdmin=function(){return !!S.user&&S.user.peran==='Admin'};
 try{S.token=sessionStorage.getItem('cmc_tok')||''}catch(e){}
 function saveTok(){try{if(S.token)sessionStorage.setItem('cmc_tok',S.token);else sessionStorage.removeItem('cmc_tok')}catch(e){}}
@@ -199,16 +201,19 @@ function showLogin(msg){
   S.user=null;S.token='';saveTok();closeModal();
   $('#tabs').innerHTML='';$('#adminbox').innerHTML='';
   $('#banner').innerHTML=USE_API?'':'<div class="banner">Mode contoh dengan data fiktif. Masuk sebagai <b>admin</b> / <b>admin123</b> (Admin) atau <b>anggota</b> / <b>anggota123</b> (Anggota).</div>';
-  $('#main').innerHTML='<section class="card login"><h2>Masuk</h2><form id="fl"><label class="f">Username<input name="u" autocomplete="username" autocapitalize="none" required></label><label class="f">Sandi<input name="p" type="password" autocomplete="current-password" required></label><div class="err" id="lerr">'+h(msg||'')+'</div><button class="btn primary">Masuk</button></form></section>';
+  $('#main').innerHTML='<section class="card login"><h2>Masuk</h2><form id="fl"><label class="f">Username<input name="u" autocomplete="username" autocapitalize="none" required></label><label class="f">Sandi<input name="p" type="password" autocomplete="current-password" required></label><div class="err" id="lerr">'+h(msg||'')+'</div><button class="btn primary">Masuk</button></form><div class="guest"><button class="btn" id="bg" type="button">Masuk sebagai tamu (hanya lihat)</button></div></section>';
   $('#fl').addEventListener('submit',function(e){e.preventDefault();var f=this,b=$('.btn',f);b.disabled=true;
     call('masuk',f.u.value.trim(),f.p.value).then(function(r){S.token=r.token;saveTok();return load()}).catch(function(err){$('#lerr').textContent=err.message;b.disabled=false});
+  });
+  $('#bg').addEventListener('click',function(){var b=this;b.disabled=true;
+    call('masukTamu').then(function(r){S.token=r.token;saveTok();return load()}).catch(function(err){$('#lerr').textContent=err.message;b.disabled=false});
   });
   var u=$('#fl input');if(u)u.focus();
 }
 function renderChrome(){
   var tabs=[['beranda','Beranda'],['anggota','Anggota'],['kehadiran','Kehadiran'],['dokumen','Dokumen']];
   $('#tabs').innerHTML=tabs.map(function(t){return '<button role="tab" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[1]+'</button>'}).join('');
-  $('#adminbox').innerHTML='<span class="who" title="'+h(S.user.nama)+'">'+h(S.user.nama)+'</span><span class="pill Peran'+h(S.user.peran)+'">'+h(S.user.peran)+'</span><button class="btn small" data-act="sandi">Sandi</button><button class="btn small" data-act="logout">Keluar</button>';
+  $('#adminbox').innerHTML='<span class="who" title="'+h(S.user.nama)+'">'+h(S.user.nama)+'</span><span class="pill Peran'+h(S.user.peran)+'">'+h(S.user.peran)+'</span>'+(isGuest()?'':'<button class="btn small" data-act="sandi">Sandi</button>')+'<button class="btn small" data-act="logout">Keluar</button>';
   $('#banner').innerHTML=USE_API?'':'<div class="banner">Mode contoh dengan data fiktif. Perubahan hilang saat halaman dimuat ulang.</div>';
 }
 function render(){
@@ -277,7 +282,7 @@ function listAng(){
 function opts(list,cur){return list.map(function(s){return '<option'+(cur===s?' selected':'')+'>'+h(s)+'</option>'}).join('')}
 function formAng(a){
   var baru=!a,admin=isAdmin();
-  a=a||{status:'Member',jabatan:'Anggota'};
+  a=a||{status:'Camber',jabatan:'Anggota'};
   var ro=!admin?' readonly':'';
   openModal('<h3>'+(baru?'Anggota baru':(admin?'Ubah anggota':'Ubah profil saya'))+'</h3><form id="fa">'+
    '<label class="f">Nama lengkap<input name="nama" required value="'+h(a.nama)+'"'+ro+'></label>'+
@@ -446,7 +451,7 @@ if(S.token)load();else showLogin();
 
 /* ---------- Data contoh (hanya untuk pratinjau di luar Apps Script) ---------- */
 function makeDemo(){
-  var raw=[['Rizal Hakim','Rizal','President Chapter','Life Member'],['Dedi Supriadi','Dedi','Vice President','Life Member'],['Agus Salim','Agus','General Secretary','Life Member'],['Yayan Sopian','Yayan','Bendahara','Member'],['Eko Prasetyo','Eko','Vigilante','Member'],['Tegar Ramdani','Tegar','Humas','Member'],['Bayu Nugraha','Bayu','Legal Affairs','Member'],['Dimas Aryo','Dimas','Media','Member'],['Fajar Maulana','Fajar','Anggota','Member'],['Gilang Pratama','Gilang','Anggota','Member'],['Hendra Wijaya','Hendra','Anggota','Member'],['Irfan Zulkarnain','Irfan','Anggota','Member'],['Joko Susilo','Joko','Anggota','Nonaktif']];
+  var raw=[['Rizal Hakim','Rizal','President Chapter','Life Member'],['Dedi Supriadi','Dedi','Vice President','Life Member'],['Agus Salim','Agus','General Secretary','Life Member'],['Yayan Sopian','Yayan','Bendahara','Camber'],['Eko Prasetyo','Eko','Vigilante','Camber'],['Tegar Ramdani','Tegar','Humas','Camber'],['Bayu Nugraha','Bayu','Legal Affairs','Camber'],['Dimas Aryo','Dimas','Media','Camber'],['Fajar Maulana','Fajar','Anggota','Camber'],['Gilang Pratama','Gilang','Anggota','Camber'],['Hendra Wijaya','Hendra','Anggota','Camber'],['Irfan Zulkarnain','Irfan','Anggota','Camber'],['Joko Susilo','Joko','Anggota','Nonaktif']];
   var A=raw.map(function(n,i){return {id:'a'+i,nama:n[0],panggilan:n[1],jabatan:n[2],status:n[3],hp:'0812-0000-00'+String(10+i),motor:['Vixion','CB150R','Scorpio','W175','Ninja 250','Megapro'][i%6],plat:'Z '+(1000+i*37)+' XX',catatan:''}});
   var K=[['Kopdar','Kopdar Rutin November','2026-10-24','Alun-alun Tasikmalaya'],['Sunmori','Sunmori Garut','2026-10-25','Garut Kota'],['Acara','Anniversary Chapter','2026-11-07','Cipanas'],['Kopdar','Kopdar Rutin Desember','2026-11-21','Alun-alun Tasikmalaya'],['Sunmori','Sunmori Pangandaran','2026-11-29','Pantai Barat'],['Acara','Bakti Sosial','2026-12-06','Panti Asuhan'],['Kopdar','Kopdar Akhir Tahun','2026-12-13','Alun-alun Tasikmalaya'],['Sunmori','Sunmori Ciamis','2026-12-18','Ciamis Kota'],['Kopdar','Kopdar Awal Januari','2027-01-09','Alun-alun Tasikmalaya']].map(function(k,i){return {id:'k'+i,jenis:k[0],nama:k[1],tanggal:k[2],lokasi:k[3],catatan:''}});
   var H=[];K.forEach(function(k,i){if(k.tanggal>'2026-12-18')return;A.forEach(function(a,j){if(a.status==='Nonaktif')return;if(((i*7+j*5)%11)<8)H.push({kegiatanId:k.id,anggotaId:a.id})})});
@@ -456,9 +461,10 @@ function makeDemo(){
   var T={};
   function sesi(t){var u=T[t];if(!u)throw new Error('Sesi berakhir. Silakan masuk lagi.');return u}
   function adm(t){var u=sesi(t);if(u.peran!=='Admin')throw new Error('Hanya admin yang boleh melakukan ini.');return u}
-  function nama(u){var a=A.filter(function(x){return x.id===u.anggotaId})[0];return a?a.nama:u.username}
+  function nama(u){if(u.peran==='Tamu')return 'Tamu';var a=A.filter(function(x){return x.id===u.anggotaId})[0];return a?a.nama:u.username}
   return {
     masuk:function(un,pw){var u=U.filter(function(x){return x.username===un.toLowerCase()&&x.sandi===pw&&x.aktif==='YA'})[0];if(!u)throw new Error('Username atau sandi salah.');var t='T'+Math.random().toString(36).slice(2);T[t]=u;return {token:t}},
+    masukTamu:function(){var t='T'+Math.random().toString(36).slice(2);T[t]={username:'tamu',peran:'Tamu',anggotaId:''};return {token:t}},
     keluar:function(t){delete T[t];return true},
     ambilData:function(t){var u=sesi(t),ad=u.peran==='Admin';return {user:{username:u.username,nama:nama(u),peran:u.peran,anggotaId:u.anggotaId},
       anggota:A.map(function(a){var c=Object.assign({},a);if(!ad&&a.id!==u.anggotaId){delete c.hp;delete c.plat;delete c.catatan}if(!ad)delete c.catatan;return c}),
